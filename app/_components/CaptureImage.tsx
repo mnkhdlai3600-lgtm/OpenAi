@@ -70,15 +70,16 @@ export function CaptureImage() {
     setCaption(null);
 
     try {
-      const response = await fetch("/api/caption", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ image }),
-      });
+const response = await fetch("/api/caption", {...});
 
-      const data = await response.json();
+if (!response.ok) {
+  const text = await response.text();
+  console.error(text);
+  setCaption("Server алдаа: " + response.status);
+  return;
+}
+
+const data = await response.json();
 
       if (response.ok) {
         setCaption(data.caption);
