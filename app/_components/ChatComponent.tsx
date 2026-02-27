@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { MessageCircle, X, Send } from "lucide-react";
-import OpenAI from "openai";
 import {
   Card,
   CardContent,
@@ -13,11 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY!,
-  dangerouslyAllowBrowser: true,
-});
 
 export const ChatComponent = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -31,7 +25,7 @@ export const ChatComponent = () => {
   const toggleChat = () => setIsOpen(!isOpen);
 
   useEffect(() => {
-    const current = chatContainerRef.current as any;
+    const current = chatContainerRef.current;
     if (current) {
       current.scrollTop = current.scrollHeight;
     }
@@ -42,16 +36,14 @@ export const ChatComponent = () => {
     if (!input.trim() || isLoading) return;
 
     const userMessage = input.trim();
-    const updatedMessages = [
-      ...messages,
-      { role: "user" as const, content: userMessage },
-    ];
-    setMessages(updatedMessages);
+
+    setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
+
     setInput("");
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/extract", {
+      const response = await fetch("/api/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -61,12 +53,16 @@ export const ChatComponent = () => {
 
       const data = await response.json();
 
+      if (!response.ok) {
+        throw new Error(data.error || "Error");
+      }
+
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: data || "No data returned" },
+        { role: "assistant", content: data.text },
       ]);
     } catch (err) {
-      console.error("OpenAI API Error:", err);
+      console.error("API Error:", err);
       setMessages((prev) => [
         ...prev,
         {
@@ -98,6 +94,7 @@ export const ChatComponent = () => {
               </Button>
             </div>
           </CardHeader>
+
           <CardContent
             ref={chatContainerRef}
             className="p-4 overflow-y-auto h-80"
@@ -128,9 +125,15 @@ export const ChatComponent = () => {
                     </div>
                   </div>
                 ))}
+                {isLoading && (
+                  <div className="text-sm text-muted-foreground">
+                    AI is typing...
+                  </div>
+                )}
               </div>
             )}
           </CardContent>
+
           <CardFooter className="p-3 border-t">
             <form
               onSubmit={handleSubmit}
@@ -138,7 +141,7 @@ export const ChatComponent = () => {
             >
               <Input
                 value={input}
-                onChange={(e: any) => setInput(e.target.value)}
+                onChange={(e) => setInput(e.target.value)}
                 placeholder="Type your message..."
                 className="flex-1"
                 disabled={isLoading}

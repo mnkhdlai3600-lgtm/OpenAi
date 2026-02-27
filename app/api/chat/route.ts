@@ -5,14 +5,22 @@ const client = new OpenAI({
 });
 
 export async function POST(req: Request) {
-  const { message } = await req.json();
+  try {
+    const { prompt } = await req.json();
 
-  const res = await client.responses.create({
-    model: "gpt-4.1-mini",
-    input: message,
-  });
+    if (!prompt || prompt.trim() === "") {
+      return Response.json({ error: "Prompt is required" }, { status: 400 });
+    }
 
-  return Response.json({
-    text: res.output_text,
-  });
+    const response = await client.responses.create({
+      model: "gpt-4.1-mini",
+      input: prompt,
+    });
+
+    return Response.json({
+      text: response.output_text,
+    });
+  } catch (error) {
+    return Response.json({ error: "Something went wrong" }, { status: 500 });
+  }
 }
