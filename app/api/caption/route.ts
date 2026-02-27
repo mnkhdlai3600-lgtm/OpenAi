@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     }
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini", // 🔥 vision дэмждэг model
+      model: "gpt-4o-mini",
       messages: [
         {
           role: "user",
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
             {
               type: "image_url",
               image_url: {
-                url: image, // base64 эсвэл public URL
+                url: image,
               },
             },
           ],
